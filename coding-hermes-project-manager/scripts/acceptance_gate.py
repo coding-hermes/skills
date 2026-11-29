@@ -25,8 +25,17 @@ FILLER = [
 
 COMMAND_HINTS = (
     '`', 'cargo ', 'go test', 'go build', 'go vet', 'pytest', 'python3 ', 'npm ',
-    'npx ', 'make ', 'bash ', 'sh ', 'curl ', 'sqlite3 ', 'git ', 'grep ', 'jq ',
+    'npx ', 'pnpm ', 'node ', 'tsx ', 'make ', 'bash ', 'sh ', 'curl ', 'sqlite3 ', 'git ', 'grep ', 'jq ',
     'bunker ', 'gitreins ', 'router ', 'boardctl ', 'hermes ',
+    # Node/TS runner tokens, not the npm-only set: PERF-018 (duckbrain,
+    # 2026-11-29 PM tick) carries a real runnable arm
+    # `./node_modules/.bin/tsx <scratch>/control/all-ns-harness.ts` (harness
+    # file verified on disk, ran 6/6 rc=0) and was graded 'names no runnable
+    # command' purely because the gate knew npm/npx but not pnpm/node/tsx --
+    # the arm was runnable, the instrument was blind. Same class as the
+    # gh-subcommand hunk below. Red-proved same tick: an unexpanded `<arm>`
+    # placeholder still FAILs, an invented tool token still FAILs, and
+    # gate_fixtures.py stays ALL-GREEN.
     # gh subcommands, not the bare 'gh ' token: 'gh ' is a SUBSTRING of ordinary
     # prose ('hi\ngh rate', 'high ') and would let any row pass on a plain word.
     # Proven 2026-11-28 (crier INT-CI-048/INT-CI-049): both rows' ACs open with a
