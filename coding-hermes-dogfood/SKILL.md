@@ -164,6 +164,54 @@ Answer four questions with evidence from Step 2, not vibes:
 - 🔴 **DOES-NOT-DELIVER** — the promise doesn't hold up in real use
 - ⚪ **UNKNOWN-VALUE** — couldn't complete a real use (blocked, undocumented)
 
+## Slip-Through Scoreboard (mandatory on every qualifying finding)
+
+When a defect or gap is found in behavior that the delivery chain called DONE —
+a board row closed with a gitreins verdict, or the full PM→foreman→worker→judge
+cycle reported completion — that is a SLIP-THROUGH, and it gets a structured
+DuckBrain record IN ADDITION to the board row from Step 4 (the row fixes the
+bug; the scoreboard measures the leak). Never log a slip-through without the
+row, and never file the row without the record.
+
+**Record shape** (write via the project's resolved namespace — the namespace
+this project's lanes already write, resolved per `references/duckbrain-write-preflight.md`;
+fall back to namespace `dogfood` only when the project has none):
+
+```
+key: /dogfood/slip-through/<UTC-date>/<row-id-or-short-slug>
+domain: event
+attributes:
+  row: <board row id, or none:<reason> if the promise predates the board>
+  verdict_run: <the .gitreins/history run id that passed it, or none:<reason>>
+  classification: <one tag from the taxonomy below>
+  probe: <the exact user command/workflow that exposed it>
+embedding_text: what the chain claimed vs what real use showed, one paragraph
+```
+
+**Classification taxonomy** (one primary tag; the spot-check audit's cause
+classes a-g map in parentheses where they overlap):
+
+- `proxy-evidence` — verdict graded prose/lint instead of the behavior (a)
+- `tier1-only` — passed without a tier2 run ever grading it (b)
+- `wrong-tree` — verdict bound to a commit that isn't what shipped (e)
+- `criteria-narrow` — acceptance proved less than the promise claims (d-adjacent)
+- `coverage-cap` — evaluator ran out of budget before examining the arm (f-adjacent)
+- `reviewer-parse` — second-pass reply unparseable, findings silently empty
+- `stale-now` — fix landed but the defect recurred or regressed later
+- `integration-gap` — works in isolation, breaks in real composition (docs/UX misses live here too; these are the L3 gaps foremen structurally cannot see)
+
+**Rule:** a finding whose promise is documentation-only, or whose behavior was
+never claimed done by any verdict, is a normal Step 4 finding — NOT a
+slip-through. When unsure whether a verdict actually passed the specific
+behavior, read the verdict file and record what you find; an assumed verdict
+is the same lie the scoreboard exists to catch.
+
+**Scoreboard:** `python3 ~/.hermes/scripts/dogfood_slipthrough_scoreboard.py`
+aggregates all `/dogfood/slip-through/` records across namespaces into the
+per-project + per-classification tally. Run it in the tick report when you
+logged a record this run; the tally is what tells us WHICH judge fix to build
+next (the same ranking the spot-check audit produces, but continuous).
+
 ## Step 4 — Write the Findings as Tasks
 
 Add a `## Dogfood Findings (YYYY-MM-DD)` section to the JSONL board
