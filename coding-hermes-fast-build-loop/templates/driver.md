@@ -22,3 +22,5 @@ the state; you never need to remember anything between ticks.
 5. Provider refusal/429/timeout → swap lane from the rotation, keep ticking, note it.
 6. Never touch rows outside `<PREFIX>`; never mark a row complete without evidence.
 7. If every row is blocked, stop with the named blocker instead of burning ticks.
+8. The scheduler-lane pause is owned by the OUTER loop (marker file + EXIT trap);
+   never pause or re-enable scheduler lanes yourself.

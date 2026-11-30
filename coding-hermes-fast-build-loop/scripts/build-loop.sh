@@ -24,6 +24,24 @@ MAX_ITERS=${MAX_ITERS:-14}
 TICK_COOLDOWN=${TICK_COOLDOWN:-60}
 FAILS_BEFORE_SWAP=${FAILS_BEFORE_SWAP:-2}
 LANES=${LANES:-}; MODEL=${MODEL:-}; PROVIDER=${PROVIDER:-}
+# Pause/restore contract (owner directive 2026-11-30): any scheduler lane this rip
+# paused is re-enabled when the loop ends — BOARD CLEAR, MAX_ITERS guard, abort, or
+# an early error exit. The Arm step records the pause in PAUSE_MARKER (default: next
+# to the DRIVER, so it survives scratch pruning); this EXIT trap restores exactly the
+# lanes the rip paused. On kill -9 the trap cannot fire: the marker survives and any
+# later session finishes the close with `scheduler-lane.py restore <marker>`.
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+PAUSE_MARKER=${PAUSE_MARKER:-$(cd "$(dirname "$DRIVER")" && pwd)/build-loop-paused-lanes.json}
+restore_paused_lanes() {
+  [ -f "$PAUSE_MARKER" ] || return 0
+  echo "[$(date -Is)] rip ending - restoring paused lanes from $PAUSE_MARKER" >> "$LOG"
+  if python3 "$SCRIPT_DIR/scheduler-lane.py" restore "$PAUSE_MARKER" >> "$LOG" 2>&1; then
+    echo "[$(date -Is)] lane restore complete" >> "$LOG"
+  else
+    echo "[$(date -Is)] WARNING: lane restore FAILED - a lane is still paused; finish with: python3 $SCRIPT_DIR/scheduler-lane.py restore $PAUSE_MARKER" >> "$LOG"
+  fi
+}
+trap restore_paused_lanes EXIT
 if [ -n "$LANES" ]; then
   IFS=',' read -ra LANE_LIST <<< "$LANES"
 elif [ -n "$MODEL" ]; then
@@ -39,7 +57,7 @@ LANES_DESC=$(printf '%s,' "${LANE_LIST[@]}"); LANES_DESC=${LANES_DESC%,}
 [ -z "$LANES_DESC" ] && LANES_DESC='<default-chain>'
 [ -f "$DRIVER" ] || { echo "DRIVER not found: $DRIVER" | tee -a "$LOG"; exit 2; }
 [ -f "$BOARD" ] || { echo "BOARD not found: $BOARD" | tee -a "$LOG"; exit 2; }
-echo "=== fast-build loop start $(date -Is) driver=$DRIVER board=$BOARD match=$MATCH lanes=$LANES_DESC swap_after=$FAILS_BEFORE_SWAP ===" >> "$LOG"
+echo "=== fast-build loop start $(date -Is) driver=$DRIVER board=$BOARD match=$MATCH lanes=$LANES_DESC swap_after=$FAILS_BEFORE_SWAP pause_marker=$PAUSE_MARKER ===" >> "$LOG"
 for i in $(seq 1 "$MAX_ITERS"); do
   LINE=$(python3 -c "
 import json

@@ -4,7 +4,7 @@ description: >-
   Use when a board or initiative must become working code fast: the CoS frames and
   reviews, a managed foreman loop rips rows end-to-end, and every landing is verified
   in the tree — not scheduler pacing.
-version: 0.3.0
+version: 0.4.0
 author: Bane + Hermes
 platforms: [linux]
 metadata:
@@ -84,6 +84,16 @@ Clauses are citable; each names its violation signature.
    chain. Pick lanes from the owner's grant list — any provider the owner granted,
    including direct CLI providers (`hermes chat -q ... --provider <p>` bypasses the
    gateway concurrent ceiling); never self-grant a lane because it is fast.
+9. **What the rip pauses, the rip restores.** (Owner directive, Bane 2026-11-30,
+   standing.) A scheduler lane paused at Arm is re-enabled when the rip ends —
+   BOARD CLEAR, MAX_ITERS guard, abort, or an early error exit — by the loop's
+   EXIT trap, never by memory. Arm records the pause in `PAUSE_MARKER` (default:
+   `build-loop-paused-lanes.json` next to the DRIVER) with the lane's PRIOR state;
+   only lanes the rip itself paused are re-enabled, and a lane already disabled
+   before the rip stays disabled. Close is not done until the LOG shows
+   `lane restore complete` with read-back `enabled=true`, or the restore failure
+   and marker path are reported. Violation: an end banner with an unrestored
+   marker and no restore line.
 
 ## Procedure
 
@@ -94,13 +104,15 @@ Clauses are citable; each names its violation signature.
    on the same workdir/prefix (clause 5) — pause the scheduler lane BEFORE pushing
    any newly filed rows: a pending dispatchable row fires a tasks-admission foreman
    lane within its elapsed cooldown (observed: minutes), so pause-after-push leaves
-   a window for a duplicate claim. Mechanics: GET the project, flip `enabled` to
-   false, PUT the full object back to `/api/v1/projects/<snake_case_name>` with
-   `X-Operator-Token` from `SCHEDULER_OPERATOR_TOKEN` in the daemon's
-   `/proc/<pid>/environ` (stage the PUT body via write_file; PATCH is refused 405);
-   read back `enabled:false`. An in-flight tick row with no state.db session row and
-   no process whose cwd is the worktree never spawned — do not kill a phantom.
-   Re-enable the lane at rip close; (b) record
+   a window for a duplicate claim. Mechanics: `python3 <skill_dir>/scripts/scheduler-lane.py
+   pause <snake_case_project> "$PAUSE_MARKER"` — the helper GETs the project, flips
+   `enabled` to false, PUTs the full object back to `/api/v1/projects/<snake_case_name>`
+   with `X-Operator-Token` from `SCHEDULER_OPERATOR_TOKEN` (env, else the daemon's
+   `/proc/<pid>/environ`), reads back `enabled:false`, and records the lane's PRIOR
+   state in the marker (already-disabled lanes are recorded but never re-enabled,
+   clause 9). PATCH is refused 405. An in-flight tick row with no state.db session
+   row and no process whose cwd is the worktree never spawned — do not kill a phantom.
+   The loop's EXIT trap re-enables the lane at rip close (clause 9); (b) record
    `PLAN:` (scope, lanes, the pause) on the initiative card together with the owner's
    `RUN IT`; (c) write the DRIVER into the project workdir (not scratch) and
    commit+push it together with any board rows the rip files — the loop must open
@@ -116,13 +128,31 @@ Clauses are citable; each names its violation signature.
 3. **Steer.** Edit DRIVER live for course changes; every heartbeat must name landings
    (clause 3). A heartbeat with no landing and no `open=N` change is a stall: read
    LOG, swap lane per clause 4, re-arm if the guard tripped (clause 6).
-4. **Close the rip.** The loop exits on `BOARD CLEAR` or the MAX_ITERS guard.
-   Done when: LOG carries `BOARD CLEAR` and the tree carries the commits.
+4. **Close the rip.** The loop exits on `BOARD CLEAR` or the MAX_ITERS guard; its
+   EXIT trap re-enables every lane the rip paused (clause 9). Done when: LOG carries
+   `BOARD CLEAR`, the tree carries the commits, AND LOG shows `lane restore complete`
+   (or no marker exists = the rip never paused anything). If restore failed or the
+   loop was killed: run `python3 <skill_dir>/scripts/scheduler-lane.py restore
+   "$PAUSE_MARKER"` and read back `enabled:true` before reporting done — a rip that
+   ends with a lane still paused is not done.
 5. **Accept.** CoS pushes acceptance: every AC → artifact (hashes, run dirs, CI).
    Done when: acceptance is recorded on the card with evidence links, initiative archived.
 
 ## Pitfalls
 
+- **Survey the entire open MATCH/ROWS set before writing the rip scope.** A prefix
+  selects every open row under it, not just the ids in your brief; enumerate the ids,
+  their priorities, and their acceptance criteria first, then write the dispatch order.
+  If the intended rows do not share an exclusive prefix, use `build-loop-rows.sh`
+  rather than silently expanding the rip or increasing its iteration count.
+- **Inspect operator-API response shapes before verifying a mutation.** A project GET
+  may wrap its fields (for example under `project`); a missing top-level `enabled` is
+  a shape mismatch in the verifier, not proof the PUT failed. Read the returned object
+  and confirm the intended nested field before retrying a state-changing write.
+- **A `kill -9` loop cannot run its EXIT trap.** The pause marker survives in the
+  project workdir: any later session finishes the close with `scheduler-lane.py
+  restore <marker>` — fully restored markers are a no-op, so re-running is always
+  safe. Never delete an unrestored marker; it is the only record of what to re-enable.
 - **Board claim ≠ landing.** memory-fabric ticks 47–49 (2026-11-29) logged MFP-008
   directive fires as progress lines; the landing was the battery 8/8 re-proof at
   f2114f6. Grep the tree, not the tick text.
@@ -164,6 +194,11 @@ Clauses are citable; each names its violation signature.
 
 ## Changelog
 
+- 0.4.0 (2026-11-30): pause/restore contract (owner directive: if it pauses a lane
+  it unpauses the lane when done). New `scripts/scheduler-lane.py`
+  (pause/restore/status + marker with prior-state tracking); both loop scripts
+  restore paused lanes via an EXIT trap on every exit path; clause 9, Close-step
+  restore verification, kill -9 recovery pitfall.
 - 0.2.0 (2026-11-30): arming order (pause lane before pushing filed rows),
   scheduler-API disable mechanics, clean-tree preflight, tick-liveness via loop-pid
   children, `scripts/build-loop-rows.sh` for rips whose rows share no prefix.
