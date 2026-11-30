@@ -4,6 +4,11 @@
     "layer": "",
     "owner": "coding-hermes"
   },
+  "causal-outcome-strategist": {
+    "dispatch": "trigger",
+    "layer": "",
+    "owner": "coding-hermes"
+  },
   "coding-hermes-bankai": {
     "dispatch": "trigger",
     "layer": "",
@@ -40,6 +45,11 @@
     "owner": "coding-hermes"
   },
   "coding-hermes-dogfood": {
+    "dispatch": "trigger",
+    "layer": "",
+    "owner": "coding-hermes"
+  },
+  "coding-hermes-fast-build-loop": {
     "dispatch": "trigger",
     "layer": "",
     "owner": "coding-hermes"
@@ -230,6 +240,11 @@
     "owner": "coding-hermes"
   },
   "model-current-reference": {
+    "dispatch": "trigger",
+    "layer": "",
+    "owner": "coding-hermes"
+  },
+  "outcome-strategist-noncausal": {
     "dispatch": "trigger",
     "layer": "",
     "owner": "coding-hermes"

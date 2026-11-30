@@ -1,8 +1,10 @@
 ---
 name: coding-hermes-releng
 description: Use when deciding, cutting, or auditing a fleet release.
-version: 2.24.26
+version: 2.24.27
 ---
+
+# RELEASE ENGINEERING
 
 Census and CI-attribution rules that apply to every pass (product-path-only commit counts, breaking-change footers vs body prose, non-terminal CI legs vs their own baseline duration, re-fire key caps): `references/release-census-integrity.md`.
 
