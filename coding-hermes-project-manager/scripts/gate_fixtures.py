@@ -146,6 +146,16 @@ CASES = [
      "PASS: one `hermes chat --query-filez /tmp/brief.txt` dispatch completes session.create and reaches its first tool call within 120s."),
     ("query-file-on-other-tool-still-fails", "REJECT",
      "PASS: `go test ./... --query-file /tmp/brief.txt` exits 0 and prints ok, so the arm is clean."),
+    # gh release download flag scoping (RELEASE-2026-12-01-01, 2026-12-02 PM tick
+    # boardctl-pm-2026-12-02-18-54-34): the real host-CLI download flags pass inside
+    # a criterion that invokes `gh release`, while an invented neighbour flag beside
+    # the same verb and the same token on any other tool both still FAIL.
+    ("gh-release-download-flags-pass", "PASS",
+     "PASS: `gh release download v0.7.0 --repo coding-hermes/boardctl --pattern 'boardctl*' --dir /tmp/rel --clobber` exits 0 and `sha256sum -c SHA256SUMS` reports every line OK."),
+    ("invented-flag-beside-gh-release-fails", "REJECT",
+     "PASS: `gh release download v0.7.0 --patternz 'boardctl*' --dir /tmp/rel` exits 0 and lists the downloaded assets."),
+    ("pattern-on-other-tool-still-fails", "REJECT",
+     "PASS: `go test ./... --pattern ./...` exits 0 and prints ok, so the arm is clean."),
 ]
 
 

@@ -777,6 +777,22 @@ def check(criteria: str, repo: str, files: set[str]) -> list[str]:
     # (`go test --on-active`) still FAIL (red-proved below + gate_fixtures.py).
     if re.search(r'systemd-run', text):
         flags -= {'--on-active'}
+    # gh release download flags: --pattern / --dir / --clobber are real GitHub CLI
+    # options (verified live 2026-12-02 PM tick boardctl-pm-2026-12-02-18-54-34:
+    # `gh release download --help` prints "-p, --pattern stringArray  Download only
+    # assets that match a glob pattern", "-D, --dir directory  The directory to
+    # download files into (default \".\")" and "    --clobber  Overwrite existing
+    # files of the same name"). gh ships from the host install, so no consuming repo
+    # file can spell them and the repo-grep can only read them as invented — the
+    # RELEASE-2026-12-01-01 delivery-receipt arm had to be rewritten around a real,
+    # runnable download proof because of it. Scoped twice like the git blocks: the
+    # criterion must invoke `gh release` AND name the flag, so an invented neighbour
+    # (--patternz) and the same flag on any other tool (`go test ./... --pattern`)
+    # still FAIL (red-proved in gate_fixtures.py). --repo is the command's INHERITED
+    # `-R, --repo [HOST/]OWNER/REPO` selector (same `gh release download --help`
+    # reading above); every release-receipt arm names it, so it joins the set.
+    if re.search(r'\bgh\s+release\b', text):
+        flags -= {'--pattern', '--dir', '--clobber', '--repo'}
     # A flag inside an "(or ...)" parenthetical is a PROPOSED ALTERNATIVE the work
     # may add, not an existing flag to verify (proven 2026-11-21 PM tick:
     # TR-1000976681059262's "Provide --all (or --chain-limit N)" — --chain-limit
