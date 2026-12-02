@@ -24,7 +24,11 @@ FILLER = [
 ]
 
 COMMAND_HINTS = (
-    '`', 'cargo ', 'go test', 'go build', 'go vet', 'pytest', 'python3 ', 'npm ',
+    '`', 'cargo ', 'go test', 'go build', 'go vet', 'go run ', 'pytest', 'python3 ', 'npm ',
+    # go run builds and executes a main package in one step; a criterion
+    # citing it (e.g. `go run ./cmd/mischief profile list ...`) names a
+    # real, runnable command, not an invented one — without the hint the
+    # gate reads every `go run` arm as 'names no runnable command'.
     'npx ', 'pnpm ', 'node ', 'tsx ', 'make ', 'bash ', 'sh ', 'curl ', 'sqlite3 ', 'git ', 'grep ', 'jq ',
     'bunker ', 'gitreins ', 'router ', 'boardctl ', 'hermes ',
     # Node/TS runner tokens, not the npm-only set: PERF-018 (duckbrain,
@@ -589,6 +593,18 @@ def check(criteria: str, repo: str, files: set[str]) -> list[str]:
     # tool still fails (red-proved in the fixtures run below).
     if re.search(r'\bjournalctl\b', text):
         flags -= {'--since'}
+    # git describe --abbrev=<n> / --tags are real git plumbing (verified live
+    # 2026-12-02 PM tick hermes-dagger-pm-2026-12-02-14-18-41: `git describe
+    # --help` usage line prints "git describe [--all] [--tags] [--contains]
+    # [--abbrev=<n>]" and `git describe --tags --abbrev=0 HEAD` printed v0.21.0
+    # rc=0 in the repo). The extractor captures the BARE `--abbrev`/`--tags`
+    # tokens and no tracked repo file need spell them — they live in the git
+    # binary — so QA-HERMES-DAGGER-HARNESS-20's upgrade arm read as invented.
+    # Scoped to a criterion that actually invokes `git describe`, so an invented
+    # neighbour flag beside the same verb and either flag on any other tool
+    # still FAIL (red-proved in gate_fixtures.py).
+    if re.search(r'\bgit\s+describe\b', text) and ('--abbrev' in text or '--tags' in text):
+        flags -= {'--abbrev', '--tags'}
     # hermes CLI --provider (top-level, applies to -z/--oneshot and chat) — verified
     # live 2026-11-28 PM tick (warpfs INT-CI-025): `hermes --help` usage line prints
     # "[--provider PROVIDER]" with "Provider override for this invocation (e.g.
@@ -737,6 +753,18 @@ def check(criteria: str, repo: str, files: set[str]) -> list[str]:
     # flag still fails (red-proved in fixtures run below).
     if re.search(r'\bcurl\b', text):
         flags -= {'--insecure'}
+    # systemd-run --on-active=SECONDS is a real systemd-run flag (verified live
+    # 2026-12-01 PM tick coding-hermes-scheduler-pm-2026-12-01-13-41-48:
+    # `systemd-run --help` on host systemd 259 prints
+    # "--on-active=SECONDS   Run after SECONDS delay"), but systemd-run is a
+    # host-installed binary, so no tracked repo file can ever spell the flag and
+    # the repo-grep can only read it as invented (SCHED-GAP-17120's out-of-band
+    # gateway-relaunch arm cites it). Scoped to a criterion that actually invokes
+    # systemd-run, mirroring the gh/act/curl blocks: an invented neighbour flag
+    # beside systemd-run (--on-activz) and --on-active on any other tool
+    # (`go test --on-active`) still FAIL (red-proved below + gate_fixtures.py).
+    if re.search(r'systemd-run', text):
+        flags -= {'--on-active'}
     # A flag inside an "(or ...)" parenthetical is a PROPOSED ALTERNATIVE the work
     # may add, not an existing flag to verify (proven 2026-11-21 PM tick:
     # TR-1000976681059262's "Provide --all (or --chain-limit N)" — --chain-limit

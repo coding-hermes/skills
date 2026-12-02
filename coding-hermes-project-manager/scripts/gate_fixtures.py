@@ -124,6 +124,18 @@ CASES = [
      "PASS: `go vet ./... --provider opencode-go-2` exits 0 and prints no output, so the arm is clean."),
     ("invented-flag-beside-hermes-still-fails", "REJECT",
      "PASS: `hermes -z 'seat probe' --seat-pin-lane opencode-go-2` refuses loudly when the lane cannot bind."),
+    # git describe --abbrev=<n> scoping (QA-HERMES-DAGGER-HARNESS-20, 2026-12-02
+    # PM tick): the real git-plumbing flag passes inside a criterion that invokes
+    # `git describe`, while an invented neighbour flag beside the same verb and
+    # --abbrev on any other tool both still FAIL.
+    ("git-describe-abbrev-flag-passes", "PASS",
+     "PASS: `git describe --tags --abbrev=0 HEAD` prints the newest reachable release tag and exits 0, so the upgrade arm selects the newest tag."),
+    ("invented-flag-beside-git-describe-fails", "REJECT",
+     "PASS: `git describe --tags --abbreviate=0 HEAD` prints the newest reachable release tag and exits 0, so the upgrade arm selects the newest tag."),
+    ("abbrev-on-other-tool-still-fails", "REJECT",
+     "PASS: `go test ./... --abbrev=0` exits 0 and prints ok, so the arm is clean."),
+    ("tags-on-other-tool-still-fails", "REJECT",
+     "PASS: `go vet ./... --tags` exits 0 and prints no output, so the arm is clean."),
 ]
 
 
