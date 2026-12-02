@@ -618,6 +618,18 @@ def check(criteria: str, repo: str, files: set[str]) -> list[str]:
     # invented flag beside hermes both still FAIL in gate_fixtures.py).
     if re.search(r'\bhermes\b', text):
         flags -= {'--provider'}
+    # hermes chat --query-file PATH is a real option of the hermes CLI's chat verb
+    # (verified live 2026-12-02 PM tick duckbrain-pm-2026-12-02-15-15-22: `hermes
+    # chat --help` usage line prints "[-q QUERY | --query-file PATH]" and the
+    # options block documents "Read the single query from a file instead of the
+    # command line ('-' reads stdin). Safe for arbitrary text"). hermes ships from
+    # the agent install, so no consuming repo file can spell it — the duckbrain
+    # DISPATCH-GATEWAY-001 dispatch arm read as invented. Scoped twice: the
+    # criterion must invoke `hermes chat` AND name --query-file, so an invented
+    # neighbour flag beside the verb and the same flag on any other tool still
+    # FAIL (red-proved in gate_fixtures.py).
+    if re.search(r'\bhermes\s+chat\b', text) and re.search(r'--query-file\b', text):
+        flags -= {'--query-file'}
     # node_exporter DOTTED flag: `--collector.textfile.directory` is a real
     # node_exporter collector flag, but it is spelled with a dot, so the old
     # `--[a-z][a-z0-9-]{2,}` extractor truncated it to `--collector` and then

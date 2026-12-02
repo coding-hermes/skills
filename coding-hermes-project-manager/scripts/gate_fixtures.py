@@ -136,6 +136,16 @@ CASES = [
      "PASS: `go test ./... --abbrev=0` exits 0 and prints ok, so the arm is clean."),
     ("tags-on-other-tool-still-fails", "REJECT",
      "PASS: `go vet ./... --tags` exits 0 and prints no output, so the arm is clean."),
+    # hermes chat --query-file scoping (DISPATCH-GATEWAY-001, 2026-12-02 PM tick
+    # duckbrain-pm-2026-12-02-15-15-22): the real dispatch flag passes inside a
+    # criterion that invokes `hermes chat`, while an invented neighbour flag
+    # beside the same verb and --query-file on any other tool both still FAIL.
+    ("hermes-chat-query-file-passes", "PASS",
+     "PASS: one `hermes chat --query-file /tmp/brief.txt` dispatch completes session.create and reaches its first tool call within 120s."),
+    ("invented-flag-beside-hermes-chat-fails", "REJECT",
+     "PASS: one `hermes chat --query-filez /tmp/brief.txt` dispatch completes session.create and reaches its first tool call within 120s."),
+    ("query-file-on-other-tool-still-fails", "REJECT",
+     "PASS: `go test ./... --query-file /tmp/brief.txt` exits 0 and prints ok, so the arm is clean."),
 ]
 
 
