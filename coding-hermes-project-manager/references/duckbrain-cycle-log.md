@@ -198,6 +198,17 @@ graph self-contained for foremen that read their own namespace.
 ## Time-box
 - The cycle report and ledger are the deliverables; cycle logging is the tail of the tick and must
   never consume the budget the verification passes need.
+- **A key file that exists and READS fine is not a write credential — check the principal, not the
+  file's presence.** `GET /api/memories` answers 200 under a read-only or mis-scoped token, then the
+  POST answers `403 {"error":"Forbidden: principal '<name>' lacks grant 'tables.write'","reason":"role"}` —
+  usually because the key store entry was copied from another lane and authenticates as a foreign
+  principal, not the lane. Read the 403 body (the principal name is in it) instead of hunting more key
+  files, and do not probe candidate tokens by POSTing throwaway records: each success pollutes the
+  namespace. The CLI route needs no key at all — `cd ~/duckbrain && node bin/duckbrain.js remember
+  '<key>' --namespace=<ns> --domain=event --attr "$(cat attrs.json)" --wait < content.txt` writes
+  through the same store, prints `committed to git (namespace: <ns>)` plus the record ID, and is the
+  first fallback for `/api/memories?namespace=…` 401/403s. Verify its output exactly like a POST: the
+  ID it prints plus a month-partition grep of the key (`current.jsonl` often reads 0 — the shard holds it).
 - **When no usable credential resolves on the host (no state-dir key, no matching token file, and
   no CLI wrapper reachable), SKIP the DuckBrain write cleanly — never log the failure as a cycle
   finding.** Missing per-lane credentials are host setup state, not project work. The durable
