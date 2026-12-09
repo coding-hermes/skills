@@ -323,6 +323,13 @@ candidate, carrier, CI state, or UNVERIFIED leg:
 
     hermes send -t <deliver-target> -f <report>.txt --json | jq -r '.message_id // .id'
 
+The flags are mandatory: a bare positional form (`hermes send <target> <text>`) exits 2 with
+the top-level usage block and sends nothing, and the text is echoed into the error, so the run
+looks like a tools failure rather than a delivery miss. Do not fall back to calling
+`api.telegram.org/bot<token>/sendMessage` by hand — it bypasses the gateway, returns only
+`SENT`, and leaves the pass with no message id; if that already happened, deliver a short
+receipt through this command and say in it that the earlier send carried no id.
+
 A bare `sent` in the tool output is a transport ack, not a receipt: quote the message
 id, or record the delivery as unverified. Write the report file with a plain heading
 you have re-read before sending — a typo'd lane name in the first line survives into
