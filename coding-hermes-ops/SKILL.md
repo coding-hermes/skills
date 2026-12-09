@@ -893,6 +893,22 @@ re-reading its whole board and restating the same conclusion. The fix is a diges
 Cost arithmetic that makes this non-optional: 129 consecutive IDLE ticks at ~0.8M tokens each is
 ~100M tokens to learn "still nothing to do" 129 times. A digest read is ~10 tokens.
 
+### A board write is a wake, not a no-op
+
+Every board commit emits `board_wake`, which admits the writing lane **ahead of its own cooldown
+pin**. Per-tick ADMIT receipts prove it: `nudge=board_wake ... cooldown_remaining=85xxx s (EARLY)`.
+Board-writing lanes (ops, releng, pm) therefore feed themselves — each note commit admits the next
+tick, and the row's `foreman_note` fills with near-identical re-measurements while the pin still
+says once a day.
+
+- When the digest is unchanged, the correct action is **no** board write. Annotating to look busy
+  buys another tick and another copy of the same paragraph.
+- Write only when a number actually moved; then replace forward instead of restating the arms that
+  are already in the note.
+- If the loop itself is the finding, quantify it from `ticks` (24h count vs `cooldown_s` and
+  `cooldown_pin_s`) and quote one ADMIT receipt per lane. Do not infer the mechanism from the packer
+  source alone — the receipts are what make it evidence.
+
 ## Anti-patterns this skill exists to stop
 
 - **"It's deployed" without a metric.** A service nobody can see failing is not deployed; it is
