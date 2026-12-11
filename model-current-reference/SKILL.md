@@ -1,7 +1,7 @@
 ---
 name: model-current-reference
 description: Use when picking a model or refreshing the models list.
-version: 1.0.2
+version: 1.0.3
 author: Bane + Hermes
 platforms: [linux, macos]
 metadata:
@@ -153,6 +153,7 @@ Read `problems[]` — it names which clock is stale, not just that something is.
 - **A pinned lane outranks this reference.** Scheduler/project pins in the fleet config AND the DB
   both win over any recommendation — clear both when a pick must actually change.
 - **"Current" is not "better".** A brand-new model with no measurement is unknown, not strong.
+- **Check official effort levels and output limits.** Vendors may translate unsupported effort labels to a lower supported setting, and a harness token cap may constrain output independently. Verify the vendor mapping and consciously set per-run limits; do not infer the actual effort from the client flag alone.
 
 ## Verification
 
@@ -161,5 +162,5 @@ Read `problems[]` — it names which clock is stale, not just that something is.
 - [ ] `references/current-models.md` regenerated in the same pass as any data change
 - [ ] every recommendation carries a source class, and no `declared`-only pick leads a category
       that has measured evidence
-- [ ] the public repo copy carries the same generated date (fresh-clone diff, not local status)
+- [ ] the portable public skill and script match a fresh clone; generated fleet data remains local
 - [ ] the digest names the delta and the status, or says explicitly that nothing changed

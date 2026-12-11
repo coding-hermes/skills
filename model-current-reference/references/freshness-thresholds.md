@@ -54,10 +54,9 @@ reporting it.
 The local skill directory is the edit target. Publishing follows the repo's shipping rules:
 
 1. regenerate locally;
-2. copy SKILL.md + `scripts/` + `references/` into a clean worktree of the public skills repo;
-3. sanitize (no real names, host paths or secrets), commit as the org identity with no co-author
-   trailer;
-4. verify from a second fresh clone that the generated date and file hash match.
+2. copy the portable SKILL.md, `scripts/`, and this thresholds reference into a clean worktree;
+   exclude generated fleet data and operator-specific references;
+3. sanitize and inspect the entire candidate skill, then commit under the repository's conventions;
+4. verify the published version and script hash from a second fresh clone.
 
-A published reference older than the local one is a silent staleness bug for every other
-consumer — print both dates in the digest.
+The generated reference stays local; consumers generate their own from their own inputs.
