@@ -9,6 +9,11 @@
     "layer": "",
     "owner": "coding-hermes"
   },
+  "coding-hermes-autoshuffle": {
+    "dispatch": "trigger",
+    "layer": "",
+    "owner": "coding-hermes"
+  },
   "coding-hermes-bankai": {
     "dispatch": "trigger",
     "layer": "",
